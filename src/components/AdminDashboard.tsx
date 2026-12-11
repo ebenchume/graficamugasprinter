@@ -1194,7 +1194,7 @@ export function AdminDashboard({
                           <p className="text-xs text-slate-500">{order.specsSummary}</p>
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-bold text-[#14134A] tabular-nums">
-                          {formatMzn(order.totalMzn)}
+                          {order.totalMzn > 0 ? formatMzn(order.totalMzn) : 'Sob consulta'}
                         </td>
                         <td className="py-3 px-4">
                           <select

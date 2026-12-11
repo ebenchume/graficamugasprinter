@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calculator, Search } from 'lucide-react';
 import type { CategoryCode, Product } from '../types.ts';
-import { buildWhatsappUrl, formatMzn } from '../data/defaults.ts';
+import { buildWhatsappUrl } from '../data/defaults.ts';
 import { SafeImage } from './SafeImage.tsx';
 
 interface ServicesCatalogProps {
@@ -41,13 +41,13 @@ export function ServicesCatalog({ products, loading, onSelectForQuote }: Service
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-mono uppercase tracking-widest text-[#E11D2E] font-semibold mb-2">
-              01 · Catálogo e Preçário
+              01 · Catálogo de Serviços
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#14134A] tracking-tight">
               Serviços preparados para estudantes, famílias e empresas
             </h2>
             <p className="mt-2.5 text-slate-600 text-sm sm:text-base">
-              Escolha o serviço abaixo para calcular um orçamento na hora ou envie o seu ficheiro
+              Escolha o serviço abaixo para pedir um orçamento na hora ou envie o seu ficheiro
               diretamente para a nossa equipa.
             </p>
           </div>
@@ -141,17 +141,9 @@ export function ServicesCatalog({ products, loading, onSelectForQuote }: Service
                       <span>{product.turnaroundLabel}</span>
                     </div>
 
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="font-display text-lg font-bold text-[#14134A]">
-                        {product.name}
-                      </h3>
-                      <span className="font-mono text-sm font-bold text-[#E11D2E] tabular-nums shrink-0">
-                        {formatMzn(product.unitPriceMzn)}
-                        <span className="text-xs font-normal text-slate-500">
-                          /{product.unitLabel}
-                        </span>
-                      </span>
-                    </div>
+                    <h3 className="font-display text-lg font-bold text-[#14134A]">
+                      {product.name}
+                    </h3>
 
                     <p className="mt-2 text-sm text-slate-600 leading-relaxed">
                       {product.description}

@@ -16,7 +16,6 @@ import {
 } from '../types.ts';
 import {
   buildWhatsappUrl,
-  formatMzn,
   generateTrackingCode,
 } from '../data/defaults.ts';
 import { db, handleFirestoreError, OperationType } from '../firebase.ts';
@@ -65,8 +64,8 @@ export function QuickQuoteSection({
   const [createdOrder, setCreatedOrder] = useState<{
     trackingCode: string;
     serviceName: string;
-    totalMzn: number;
     specsSummary: string;
+    estimatedReady: string;
     whatsappUrl: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -77,53 +76,16 @@ export function QuickQuoteSection({
     }
   }, [currentProduct, quantity]);
 
-  const pricing = useMemo(() => {
+  const quoteSummary = useMemo(() => {
     if (!currentProduct) {
       return {
-        effectiveUnitPrice: 0,
-        subtotal: 0,
-        discountRate: 0,
-        discountAmount: 0,
-        totalMzn: 0,
-        estimatedCostMzn: 0,
+        safeQty: 1,
         estimatedReady: 'No mesmo dia',
         specsSummary: '',
       };
     }
 
     const safeQty = Math.max(currentProduct.minQty, Math.min(100000, Math.round(quantity || 1)));
-    let unit = currentProduct.unitPriceMzn;
-    let unitCost = currentProduct.unitCostMzn;
-
-    if (currentProduct.category === 'rep') {
-      if (printMode === 'color') {
-        unit *= 2.4;
-        unitCost *= 2.1;
-      }
-      if (formatOption === 'A3') {
-        unit *= 1.8;
-        unitCost *= 1.7;
-      }
-    } else if (formatOption === 'Especial') {
-      unit *= 1.2;
-      unitCost *= 1.15;
-    }
-
-    const finishingPerUnit = withFinishing ? (currentProduct.category === 'rep' ? 35 : 15) : 0;
-    const finishingCostPerUnit = withFinishing ? (currentProduct.category === 'rep' ? 14 : 6) : 0;
-
-    const unitWithFinish = unit + finishingPerUnit;
-    const costWithFinish = unitCost + finishingCostPerUnit;
-
-    const urgencyMultiplier = urgency === 'express' ? 1.15 : 1;
-    const adjustedUnit = unitWithFinish * urgencyMultiplier;
-
-    const subtotal = adjustedUnit * safeQty;
-    const discountRate = safeQty >= 200 ? 0.15 : safeQty >= 50 ? 0.08 : 0;
-    const discountAmount = subtotal * discountRate;
-    const totalMzn = Math.round(subtotal - discountAmount);
-    const estimatedCostMzn = Math.round(costWithFinish * safeQty);
-
     const modeLabel =
       currentProduct.category === 'rep'
         ? printMode === 'color'
@@ -143,12 +105,7 @@ export function QuickQuoteSection({
         : currentProduct.turnaroundLabel;
 
     return {
-      effectiveUnitPrice: Math.round(adjustedUnit * 100) / 100,
-      subtotal: Math.round(subtotal),
-      discountRate,
-      discountAmount: Math.round(discountAmount),
-      totalMzn,
-      estimatedCostMzn,
+      safeQty,
       estimatedReady,
       specsSummary,
     };
@@ -177,7 +134,7 @@ export function QuickQuoteSection({
       return;
     }
 
-    const safeQty = Math.max(currentProduct.minQty, Math.min(100000, Math.round(quantity || 1)));
+    const safeQty = quoteSummary.safeQty;
     const safeServiceId = BLUEPRINT_LIMITS.ID_PATTERN.test(currentProduct.id)
       ? currentProduct.id
       : 'custom-service';
@@ -206,10 +163,10 @@ export function QuickQuoteSection({
         serviceName: currentProduct.name.slice(0, BLUEPRINT_LIMITS.PRODUCT_NAME_MAX),
         category: currentProduct.category,
         quantity: safeQty,
-        specsSummary: pricing.specsSummary,
-        unitPriceMzn: pricing.effectiveUnitPrice,
-        estimatedCostMzn: pricing.estimatedCostMzn,
-        totalMzn: pricing.totalMzn,
+        specsSummary: quoteSummary.specsSummary,
+        unitPriceMzn: 0,
+        estimatedCostMzn: 0,
+        totalMzn: 0,
         paymentMethod,
         status: 'received',
         notes: cleanNotes,
@@ -222,11 +179,11 @@ export function QuickQuoteSection({
         trackingCode,
         orderId,
         serviceName: currentProduct.name.slice(0, BLUEPRINT_LIMITS.PRODUCT_NAME_MAX),
-        specsSummary: pricing.specsSummary,
+        specsSummary: quoteSummary.specsSummary,
         quantity: safeQty,
-        totalMzn: pricing.totalMzn,
+        totalMzn: 0,
         status: 'received',
-        estimatedReady: pricing.estimatedReady.slice(0, 80),
+        estimatedReady: quoteSummary.estimatedReady.slice(0, 80),
         statusNote: 'Pedido registado via Orçamento Rápido. Aguarda confirmação da gráfica.',
         statusLog: [`${nowLabel} · Pedido recebido (${trackingCode})`],
         createdAt: serverTimestamp(),
@@ -242,11 +199,11 @@ export function QuickQuoteSection({
       }
 
       const waMessage = [
-        `Olá Gráfica Muga’s Print! Acabei de registar o pedido *${trackingCode}*.`,
+        `Olá Gráfica Muga’s Print! Acabei de enviar o pedido de orçamento *${trackingCode}*.`,
         `• Cliente: ${cleanName} (${cleanPhone})`,
         `• Serviço: ${currentProduct.name}`,
-        `• Especificações: ${pricing.specsSummary}`,
-        `• Total estimado: ${formatMzn(pricing.totalMzn)} (${paymentMethod})`,
+        `• Especificações: ${quoteSummary.specsSummary}`,
+        `• Pagamento preferido: ${paymentMethod}`,
         cleanNotes ? `• Notas: ${cleanNotes}` : '',
       ]
         .filter(Boolean)
@@ -255,8 +212,8 @@ export function QuickQuoteSection({
       setCreatedOrder({
         trackingCode,
         serviceName: currentProduct.name,
-        totalMzn: pricing.totalMzn,
-        specsSummary: pricing.specsSummary,
+        specsSummary: quoteSummary.specsSummary,
+        estimatedReady: quoteSummary.estimatedReady,
         whatsappUrl: buildWhatsappUrl(waMessage),
       });
 
@@ -289,11 +246,11 @@ export function QuickQuoteSection({
             02 · Orçamento Rápido
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#14134A] tracking-tight">
-            Calcule o preço na hora e reserve o seu pedido
+            Configure o seu trabalho e receba o orçamento sem demora
           </h2>
           <p className="mt-2.5 text-slate-600 text-sm sm:text-base">
-            Sem esperar por resposta para saber quanto vai pagar. Configure as quantidades, veja o
-            desconto de volume automaticamente e gere o seu código de rastreamento.
+            Selecione o serviço, formato e quantidades pretendidas. Enviamos a cotação exata pelo
+            WhatsApp e geramos o seu código de rastreamento imediato.
           </p>
         </div>
 
@@ -317,7 +274,7 @@ export function QuickQuoteSection({
               >
                 {activeProducts.map((product) => (
                   <option key={product.id} value={product.id}>
-                    {product.name} — {formatMzn(product.unitPriceMzn)} / {product.unitLabel}
+                    {product.name} ({product.categoryLabel})
                   </option>
                 ))}
               </select>
@@ -433,7 +390,7 @@ export function QuickQuoteSection({
                         : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    Expresso (+15%)
+                    Expresso (Prioritário)
                   </button>
                 </div>
               </div>
@@ -458,26 +415,24 @@ export function QuickQuoteSection({
 
             <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between text-sm text-slate-600">
-                <span>Subtotal ({quantity}×)</span>
-                <span className="font-mono tabular-nums">{formatMzn(pricing.subtotal)}</span>
+                <span>Serviço selecionado</span>
+                <span className="font-semibold text-[#14134A]">{currentProduct?.name || '—'}</span>
               </div>
 
-              {pricing.discountRate > 0 && (
-                <div className="flex items-center justify-between text-sm text-[#16A34A] font-medium">
-                  <span>Desconto de volume ({Math.round(pricing.discountRate * 100)}%)</span>
-                  <span className="font-mono tabular-nums">-{formatMzn(pricing.discountAmount)}</span>
-                </div>
-              )}
+              <div className="flex items-center justify-between text-sm text-slate-600">
+                <span>Especificações</span>
+                <span className="font-mono text-xs text-slate-700">{quoteSummary.specsSummary}</span>
+              </div>
 
               <div className="flex items-center justify-between text-sm text-slate-600">
                 <span>Previsão de levantamento</span>
-                <span className="font-medium text-[#14134A]">{pricing.estimatedReady}</span>
+                <span className="font-medium text-[#14134A]">{quoteSummary.estimatedReady}</span>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex items-baseline justify-between">
-                <span className="font-display font-bold text-[#14134A]">Total Estimado</span>
-                <span className="font-mono text-2xl sm:text-3xl font-extrabold text-[#E11D2E] tabular-nums">
-                  {formatMzn(pricing.totalMzn)}
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
+                <span className="font-display font-bold text-sm text-[#14134A]">Cotação</span>
+                <span className="text-xs font-mono uppercase tracking-wider font-semibold text-[#2F8FD6]">
+                  Sob consulta direta
                 </span>
               </div>
             </div>
@@ -492,7 +447,7 @@ export function QuickQuoteSection({
                   </div>
                   <div>
                     <p className="text-xs font-mono uppercase tracking-wider text-[#16A34A] font-semibold">
-                      Pedido Registado
+                      Solicitação Registada
                     </p>
                     <h3 className="font-display text-xl font-bold text-[#14134A]">
                       Guarde o seu código de rastreamento
@@ -533,9 +488,9 @@ export function QuickQuoteSection({
                   <p>
                     <strong className="text-[#14134A]">Detalhes:</strong> {createdOrder.specsSummary}
                   </p>
-                  <p className="tabular-nums">
-                    <strong className="text-[#14134A]">Valor estimado:</strong>{' '}
-                    {formatMzn(createdOrder.totalMzn)}
+                  <p>
+                    <strong className="text-[#14134A]">Previsão:</strong>{' '}
+                    {createdOrder.estimatedReady}
                   </p>
                 </div>
 
@@ -546,7 +501,7 @@ export function QuickQuoteSection({
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#E11D2E] hover:bg-[#c81827] text-white text-sm font-semibold transition-colors"
                   >
-                    Enviar Ficheiros / Confirmar no WhatsApp
+                    Enviar Ficheiros / Receber Cotação no WhatsApp
                     <ArrowRight className="w-4 h-4" />
                   </a>
 
@@ -574,7 +529,7 @@ export function QuickQuoteSection({
                   <Calculator className="w-5 h-5 text-[#E11D2E]" />
                   <div>
                     <h3 className="font-display text-lg font-bold text-[#14134A]">
-                      Confirmar Pedido Online
+                      Pedir Orçamento Online
                     </h3>
                     <p className="text-xs text-slate-500">
                       Receba um código para acompanhar a produção em tempo real.
@@ -691,18 +646,18 @@ export function QuickQuoteSection({
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#E11D2E] hover:bg-[#c81827] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  {submitting ? 'A registar pedido...' : 'Gerar Pedido e Código de Rastreio'}
+                  {submitting ? 'A registar pedido...' : 'Enviar Pedido e Gerar Rastreio'}
                 </button>
 
                 <a
                   href={buildWhatsappUrl(
-                    `Olá Gráfica Muga’s Print! Gostaria de um orçamento rápido:\n• Serviço: ${currentProduct?.name || ''}\n• Especificações: ${pricing.specsSummary}\n• Valor estimado no site: ${formatMzn(pricing.totalMzn)}`,
+                    `Olá Gráfica Muga’s Print! Gostaria de pedir um orçamento:\n• Serviço: ${currentProduct?.name || ''}\n• Especificações: ${quoteSummary.specsSummary}`,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 hover:border-[#14134A] text-[#14134A] text-xs font-semibold transition-colors"
                 >
-                  Ou enviar apenas pelo WhatsApp
+                  Ou pedir diretamente pelo WhatsApp
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
               </form>

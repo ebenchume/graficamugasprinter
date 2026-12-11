@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, MessageSquare, Send, X } from 'lucide-react';
 import type { Product } from '../types.ts';
-import { buildWhatsappUrl, formatMzn } from '../data/defaults.ts';
+import { buildWhatsappUrl } from '../data/defaults.ts';
 
 interface ChatbotWidgetProps {
   products: Product[];
@@ -14,7 +14,7 @@ interface ChatMessage {
 }
 
 const QUICK_PROMPTS = [
-  'Quanto custam 100 cópias A4?',
+  'Preciso de 100 cópias A4',
   'Fazem convites de casamento?',
   'Onde ficam em Muxúngue?',
   'Como acompanho o meu pedido?',
@@ -28,7 +28,7 @@ export function ChatbotWidget({ products }: ChatbotWidgetProps) {
     {
       id: 'welcome',
       role: 'model',
-      text: 'Olá! Sou o assistente da Gráfica Muga’s Print em Muxúngue. Em que posso ajudar hoje — preços, prazos, convites ou estado de pedidos?',
+      text: 'Olá! Sou o assistente da Gráfica Muga’s Print em Muxúngue. Em que posso ajudar hoje — serviços, prazos, convites, orçamentos ou estado de pedidos?',
     },
   ]);
 
@@ -37,7 +37,7 @@ export function ChatbotWidget({ products }: ChatbotWidgetProps) {
   const catalogContext = useMemo(() => {
     return products
       .filter((p) => p.active)
-      .map((p) => `- ${p.name} (${p.categoryLabel}): ${formatMzn(p.unitPriceMzn)}/${p.unitLabel} | Prazo: ${p.turnaroundLabel}`)
+      .map((p) => `- ${p.name} (${p.categoryLabel}) | Prazo: ${p.turnaroundLabel}`)
       .join('\n');
   }, [products]);
 
@@ -123,7 +123,7 @@ export function ChatbotWidget({ products }: ChatbotWidgetProps) {
           <div className="bg-[#14134A] text-white px-4 py-3.5 flex items-center justify-between gap-3">
             <div>
               <p className="font-display font-bold text-sm">Atendimento Muga’s Print</p>
-              <p className="text-[11px] text-slate-300">Resposta rápida sobre preços e prazos</p>
+              <p className="text-[11px] text-slate-300">Resposta rápida sobre serviços e prazos</p>
             </div>
             <button
               type="button"

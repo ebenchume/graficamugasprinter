@@ -38,9 +38,9 @@ Dados oficiais da gráfica:
 - Pagamentos aceites: M-Pesa, e-Mola, Numerário e Transferência Bancária.
 
 Como orientar o cliente:
-- Responde sempre em português claro, cordial e objetivo (pt-MZ), usando Meticais (MT / MZN).
-- Ajuda a estimar preços usando os valores de referência do catálogo fornecido no contexto da conversa (mencionando que pedidos em grande quantidade têm desconto).
-- Orienta o cliente a usar a secção "Orçamento Rápido" na página para calcular o valor na hora e gerar um código de rastreamento (ex: MP-XXXXXX), ou enviar ficheiros PDF/imagens diretamente pelo WhatsApp 864 353 166.
+- Responde sempre em português claro, cordial e objetivo (pt-MZ).
+- Não apresentes tabelas de preços fixos nem valores em Meticais; explica que os valores dependem da quantidade, formato e acabamento e que o orçamento é feito sob medida.
+- Orienta o cliente a preencher a secção "Orçamento Rápido" na página para registar as especificações e gerar um código de rastreamento (ex: MP-XXXXXX), ou enviar ficheiros PDF/imagens diretamente pelo WhatsApp 864 353 166 para receber a cotação exata.
 - Se o cliente tiver um código de rastreamento (MP-...), explica que pode consultar o estado em tempo real na secção "Rastrear Pedido".
 - Mantém as respostas concisas (máximo 3 a 5 frases por resposta, salvo se o cliente pedir uma lista detalhada).`;
 
@@ -92,7 +92,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
     const catalogContext =
       typeof body.catalogContext === 'string' && body.catalogContext.trim().length > 0
-        ? `\n\nPreçário atual em loja (MZN):\n${body.catalogContext.trim().slice(0, 2000)}`
+        ? `\n\nServiços ativos em loja:\n${body.catalogContext.trim().slice(0, 2000)}`
         : '';
 
     const contents = [

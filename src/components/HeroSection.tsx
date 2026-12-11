@@ -37,8 +37,8 @@ export function HeroSection({ onJumpToSection }: HeroSectionProps) {
 
           <p className="text-base sm:text-lg text-slate-200 max-w-xl leading-relaxed">
             Cópias, encadernação, laminação, fotografias, convites, crachás e material escolar num
-            só lugar. Calcule o valor do seu trabalho na hora, envie pelo site e acompanhe o estado
-            até ao levantamento.
+            só lugar. Solicite o seu orçamento na hora, envie pelo site e acompanhe o estado até ao
+            levantamento.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -48,7 +48,7 @@ export function HeroSection({ onJumpToSection }: HeroSectionProps) {
               className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-[#E11D2E] hover:bg-[#c81827] text-white font-semibold text-sm sm:text-base transition-colors cursor-pointer whitespace-nowrap"
             >
               <Calculator className="w-4 h-4" />
-              Calcular Orçamento Rápido
+              Pedir Orçamento Rápido
             </button>
 
             <button
@@ -68,7 +68,7 @@ export function HeroSection({ onJumpToSection }: HeroSectionProps) {
               }}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-200 hover:text-white underline-offset-4 hover:underline"
             >
-              Ver preçário <ArrowRight className="w-4 h-4" />
+              Ver serviços <ArrowRight className="w-4 h-4" />
             </a>
           </div>
 
@@ -84,8 +84,8 @@ export function HeroSection({ onJumpToSection }: HeroSectionProps) {
             <div className="flex items-start gap-2.5">
               <Calculator className="w-4 h-4 text-[#FF6B74] mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-semibold text-white tabular-nums">Desde 5 MT / pág.</p>
-                <p className="text-xs text-slate-300">Descontos para escolas e empresas</p>
+                <p className="text-sm font-semibold text-white">Orçamento Sob Medida</p>
+                <p className="text-xs text-slate-300">Condições especiais para escolas e empresas</p>
               </div>
             </div>
 

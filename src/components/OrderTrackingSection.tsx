@@ -14,7 +14,7 @@ import {
   ORDER_STATUS_META,
   type PublicTrackingRecord,
 } from '../types.ts';
-import { buildWhatsappUrl, formatMzn } from '../data/defaults.ts';
+import { buildWhatsappUrl } from '../data/defaults.ts';
 import { db, handleFirestoreError, OperationType } from '../firebase.ts';
 
 interface OrderTrackingSectionProps {
@@ -178,9 +178,6 @@ export function OrderTrackingSection({ externalTrackingCode }: OrderTrackingSect
                       >
                         {currentMeta.label}
                       </span>
-                      <p className="mt-1.5 font-mono text-sm font-bold text-[#14134A] tabular-nums">
-                        {formatMzn(trackingData.totalMzn)}
-                      </p>
                     </div>
                   </div>
 

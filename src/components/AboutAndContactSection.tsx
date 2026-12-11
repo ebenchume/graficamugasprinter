@@ -36,7 +36,7 @@ export function AboutAndContactSection({ onOpenAdmin }: AboutAndContactSectionPr
                   Orçamento e Envio
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Calcule o preço no Orçamento Rápido ou envie o documento pelo WhatsApp{' '}
+                  Envie os detalhes no Orçamento Rápido ou mande o documento pelo WhatsApp{' '}
                   {BUSINESS_INFO.whatsappDisplay}.
                 </p>
               </div>
