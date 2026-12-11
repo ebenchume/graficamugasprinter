@@ -1,0 +1,6 @@
+{
+  "name": "Gráfica Muga’s Print",
+  "description": "Reprografia, papelaria, serigrafia, orçamento rápido, rastreamento de pedidos e gestão financeira em Muxúngue, Chibabava.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

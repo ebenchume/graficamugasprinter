@@ -1,0 +1,349 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Global Safety Net (Default Deny)
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Security & Validation Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ebenchume@gmail.com' ||
+        request.auth.token.email == 'josemugadui9@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['rep', 'pap', 'per'];
+    }
+
+    function isValidCategoryLabel(label) {
+      return label in ['Reprografia', 'Papelaria', 'Personalizados'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['received', 'in_production', 'finishing', 'ready', 'delivered', 'cancelled'];
+    }
+
+    function isValidPaymentMethod(method) {
+      return method in ['M-Pesa', 'e-Mola', 'Numerário', 'Transferência', 'A Combinar'];
+    }
+
+    function isValidSalePaymentMethod(method) {
+      return method in ['M-Pesa', 'e-Mola', 'Numerário', 'Transferência'];
+    }
+
+    function isValidTrackingCode(code) {
+      return code is string && code.size() >= 9 && code.size() <= 16 && code.matches('^MP-[A-Z0-9]{6,12}$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'categoryLabel', 'description',
+          'unitPriceMzn', 'unitCostMzn', 'unitLabel', 'turnaroundLabel',
+          'imageUrl', 'minQty', 'stockQty', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'category', 'categoryLabel', 'description',
+          'unitPriceMzn', 'unitCostMzn', 'unitLabel', 'turnaroundLabel',
+          'imageUrl', 'minQty', 'stockQty', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        isValidCategory(data.category) &&
+        isValidCategoryLabel(data.categoryLabel) &&
+        data.description is string && data.description.size() >= 4 && data.description.size() <= 320 &&
+        data.unitPriceMzn is number && data.unitPriceMzn >= 0 && data.unitPriceMzn <= 1000000 &&
+        data.unitCostMzn is number && data.unitCostMzn >= 0 && data.unitCostMzn <= 1000000 &&
+        data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 40 &&
+        data.turnaroundLabel is string && data.turnaroundLabel.size() >= 2 && data.turnaroundLabel.size() <= 60 &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 240 &&
+        data.minQty is int && data.minQty >= 1 && data.minQty <= 10000 &&
+        data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 1000000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+          'authorName', 'authorRole', 'serviceUsed', 'rating',
+          'quote', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorName', 'authorRole', 'serviceUsed', 'rating',
+          'quote', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+        data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 100 &&
+        data.serviceUsed is string && data.serviceUsed.size() >= 2 && data.serviceUsed.size() <= 80 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 400 &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'trackingCode', 'customerName', 'customerPhone', 'customerEmail',
+          'serviceId', 'serviceName', 'category', 'quantity', 'specsSummary',
+          'unitPriceMzn', 'estimatedCostMzn', 'totalMzn', 'paymentMethod',
+          'status', 'notes', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingCode', 'customerName', 'customerPhone', 'customerEmail',
+          'serviceId', 'serviceName', 'category', 'quantity', 'specsSummary',
+          'unitPriceMzn', 'estimatedCostMzn', 'totalMzn', 'paymentMethod',
+          'status', 'notes', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrackingCode(data.trackingCode) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30 &&
+        data.customerEmail is string && data.customerEmail.size() <= 160 &&
+        isValidId(data.serviceId) &&
+        data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100 &&
+        isValidCategory(data.category) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.specsSummary is string && data.specsSummary.size() >= 2 && data.specsSummary.size() <= 240 &&
+        data.unitPriceMzn is number && data.unitPriceMzn >= 0 && data.unitPriceMzn <= 1000000 &&
+        data.estimatedCostMzn is number && data.estimatedCostMzn >= 0 && data.estimatedCostMzn <= 50000000 &&
+        data.totalMzn is number && data.totalMzn >= 0 && data.totalMzn <= 50000000 &&
+        isValidPaymentMethod(data.paymentMethod) &&
+        isValidOrderStatus(data.status) &&
+        data.notes is string && data.notes.size() <= 400 &&
+        data.source in ['web_quote', 'admin_pos'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicTracking(data) {
+      return data.keys().hasAll([
+          'trackingCode', 'orderId', 'serviceName', 'specsSummary',
+          'quantity', 'totalMzn', 'status', 'estimatedReady',
+          'statusNote', 'statusLog', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingCode', 'orderId', 'serviceName', 'specsSummary',
+          'quantity', 'totalMzn', 'status', 'estimatedReady',
+          'statusNote', 'statusLog', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrackingCode(data.trackingCode) &&
+        isValidId(data.orderId) &&
+        data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100 &&
+        data.specsSummary is string && data.specsSummary.size() >= 2 && data.specsSummary.size() <= 240 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.totalMzn is number && data.totalMzn >= 0 && data.totalMzn <= 50000000 &&
+        isValidOrderStatus(data.status) &&
+        data.estimatedReady is string && data.estimatedReady.size() >= 2 && data.estimatedReady.size() <= 80 &&
+        data.statusNote is string && data.statusNote.size() >= 2 && data.statusNote.size() <= 200 &&
+        data.statusLog is list && data.statusLog.size() >= 1 && data.statusLog.size() <= 6 &&
+        data.statusLog[0] is string && data.statusLog[0].size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll([
+          'orderId', 'trackingCode', 'customerLabel', 'itemSummary',
+          'category', 'quantity', 'revenueMzn', 'costMzn', 'profitMzn',
+          'paymentMethod', 'saleDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'trackingCode', 'customerLabel', 'itemSummary',
+          'category', 'quantity', 'revenueMzn', 'costMzn', 'profitMzn',
+          'paymentMethod', 'saleDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderId is string && data.orderId.size() <= 128 &&
+        data.trackingCode is string && data.trackingCode.size() <= 16 &&
+        data.customerLabel is string && data.customerLabel.size() >= 2 && data.customerLabel.size() <= 100 &&
+        data.itemSummary is string && data.itemSummary.size() >= 2 && data.itemSummary.size() <= 140 &&
+        isValidCategory(data.category) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.revenueMzn is number && data.revenueMzn >= 0 && data.revenueMzn <= 50000000 &&
+        data.costMzn is number && data.costMzn >= 0 && data.costMzn <= 50000000 &&
+        data.profitMzn is number && data.profitMzn >= -50000000 && data.profitMzn <= 50000000 &&
+        isValidSalePaymentMethod(data.paymentMethod) &&
+        data.saleDate is string && data.saleDate.size() == 10 && data.saleDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'updatedAt']) &&
+        data.keys().hasOnly(['seeded', 'seededBy', 'updatedAt']) &&
+        data.seeded is bool &&
+        data.seededBy is string && data.seededBy.size() >= 1 && data.seededBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == adminId && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'categoryLabel', 'description',
+          'unitPriceMzn', 'unitCostMzn', 'unitLabel', 'turnaroundLabel',
+          'imageUrl', 'minQty', 'stockQty', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().featured == true || isAdmin());
+      allow list: if existing().featured == true || isAdmin();
+      allow create: if isValidId(testimonialId) && isAdmin() && isValidTestimonial(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(testimonialId) && isAdmin() && isValidTestimonial(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName', 'authorRole', 'serviceUsed', 'rating',
+          'quote', 'featured', 'updatedAt'
+        ]);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !exists(/databases/$(database)/documents/publicTracking/$(incoming().trackingCode)) &&
+        getAfter(/databases/$(database)/documents/publicTracking/$(incoming().trackingCode)).data.orderId == orderId &&
+        (
+          (incoming().status == 'received' && incoming().source == 'web_quote') ||
+          isAdmin()
+        );
+      allow update: if isValidId(orderId) &&
+        isAdmin() &&
+        isValidOrder(incoming()) &&
+        incoming().trackingCode == existing().trackingCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          existing().status in ['received', 'in_production', 'finishing', 'ready'] ||
+          isAdmin()
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentMethod', 'notes', 'totalMzn', 'estimatedCostMzn', 'quantity', 'specsSummary', 'updatedAt'
+        ]);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /publicTracking/{trackingCode} {
+      allow get: if isValidId(trackingCode) && isValidTrackingCode(trackingCode);
+      allow list: if isAdmin();
+      allow create: if isValidId(trackingCode) &&
+        isValidPublicTracking(incoming()) &&
+        incoming().trackingCode == trackingCode &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !exists(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.trackingCode == trackingCode &&
+        (incoming().status == 'received' || isAdmin());
+      allow update: if isValidId(trackingCode) &&
+        isAdmin() &&
+        isValidPublicTracking(incoming()) &&
+        incoming().trackingCode == existing().trackingCode &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          existing().status in ['received', 'in_production', 'finishing', 'ready'] ||
+          isAdmin()
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'estimatedReady', 'statusNote', 'statusLog', 'totalMzn', 'quantity', 'specsSummary', 'updatedAt'
+        ]);
+      allow delete: if isValidId(trackingCode) && isAdmin();
+    }
+
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(saleId) && isAdmin() && isValidSale(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(saleId) && isAdmin() && isValidSale(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerLabel', 'itemSummary', 'category', 'quantity',
+          'revenueMzn', 'costMzn', 'profitMzn', 'paymentMethod', 'saleDate', 'updatedAt'
+        ]);
+      allow delete: if isValidId(saleId) && isAdmin();
+    }
+
+    match /appMeta/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if false;
+      allow create, update: if isValidId(docId) && isAdmin() && isValidAppMeta(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

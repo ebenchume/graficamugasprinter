@@ -1,0 +1,468 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account for Gráfica Muga's Print.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Print shop service or retail stationery item.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["rep", "pap", "per"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "enum": ["Reprografia", "Papelaria", "Personalizados"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 320
+        },
+        "unitPriceMzn": {
+          "type": "number"
+        },
+        "unitCostMzn": {
+          "type": "number"
+        },
+        "unitLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "turnaroundLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "minQty": {
+          "type": "integer"
+        },
+        "stockQty": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "categoryLabel",
+        "description",
+        "unitPriceMzn",
+        "unitCostMzn",
+        "unitLabel",
+        "turnaroundLabel",
+        "imageUrl",
+        "minQty",
+        "stockQty",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Verified customer testimonial from Muxungue / Chibabava.",
+      "type": "object",
+      "properties": {
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "serviceUsed": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorName",
+        "authorRole",
+        "serviceUsed",
+        "rating",
+        "quote",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Private customer order including contact PII, readable only by admins.",
+      "type": "object",
+      "properties": {
+        "trackingCode": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 16,
+          "pattern": "^MP-[A-Z0-9]{6,12}$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "serviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["rep", "pap", "per"]
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "specsSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "unitPriceMzn": {
+          "type": "number"
+        },
+        "estimatedCostMzn": {
+          "type": "number"
+        },
+        "totalMzn": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["M-Pesa", "e-Mola", "Numerário", "Transferência", "A Combinar"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["received", "in_production", "finishing", "ready", "delivered", "cancelled"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web_quote", "admin_pos"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingCode",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "serviceId",
+        "serviceName",
+        "category",
+        "quantity",
+        "specsSummary",
+        "unitPriceMzn",
+        "estimatedCostMzn",
+        "totalMzn",
+        "paymentMethod",
+        "status",
+        "notes",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicTracking": {
+      "title": "PublicTracking",
+      "description": "PII-free public tracking document keyed by trackingCode for single-document lookups.",
+      "type": "object",
+      "properties": {
+        "trackingCode": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 16,
+          "pattern": "^MP-[A-Z0-9]{6,12}$"
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "specsSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "totalMzn": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["received", "in_production", "finishing", "ready", "delivered", "cancelled"]
+        },
+        "estimatedReady": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "statusNote": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "statusLog": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingCode",
+        "orderId",
+        "serviceName",
+        "specsSummary",
+        "quantity",
+        "totalMzn",
+        "status",
+        "estimatedReady",
+        "statusNote",
+        "statusLog",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Financial transaction record for revenue, production cost, and margin analytics.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "trackingCode": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "customerLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "itemSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["rep", "pap", "per"]
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "revenueMzn": {
+          "type": "number"
+        },
+        "costMzn": {
+          "type": "number"
+        },
+        "profitMzn": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["M-Pesa", "e-Mola", "Numerário", "Transferência"]
+        },
+        "saleDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "trackingCode",
+        "customerLabel",
+        "itemSummary",
+        "category",
+        "quantity",
+        "revenueMzn",
+        "costMzn",
+        "profitMzn",
+        "paymentMethod",
+        "saleDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppMeta": {
+      "title": "AppMeta",
+      "description": "Administrative metadata sentinel document (e.g. demo data seed marker).",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Print shop catalog and stationery products."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Customer testimonials."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private customer orders with contact PII."
+    },
+    "/publicTracking/{trackingCode}": {
+      "schema": { "$ref": "#/entities/PublicTracking" },
+      "description": "Publicly queryable (by exact ID only) non-PII tracking summaries."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Admin-only financial sales ledger."
+    },
+    "/appMeta/{docId}": {
+      "schema": { "$ref": "#/entities/AppMeta" },
+      "description": "Sentinel state for one-time admin initialization."
+    }
+  }
+}
